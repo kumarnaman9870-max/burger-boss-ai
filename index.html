@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Burger Boss AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --cream: #FFF8F0;
+    --warm-white: #FFFDF9;
+    --orange: #FF8C00;
+    --orange-light: #FFA940;
+    --orange-dark: #E67300;
+    --red: #E74C3C;
+    --red-light: #FF6B6B;
+    --yellow: #FFD93D;
+    --yellow-light: #FFF176;
+    --green: #27AE60;
+    --green-light: #6BCB77;
+    --brown: #8B5E3C;
+    --brown-dark: #5D3A1A;
+    --brown-light: #D4A574;
+    --bun: #D4915E;
+    --bun-dark: #B8753F;
+    --cheese: #FFB800;
+    --lettuce: #4CAF50;
+    --tomato: #E53935;
+    --shadow: rgba(93, 58, 26, 0.15);
+    --shadow-lg: rgba(93, 58, 26, 0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(180deg, #FFF3E0 0%, #FFE0B2 50%, #FFCC80 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--brown-dark);
+  }
+
+  .game-container {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .float-food {
+    position: fixed;
+    font-size: 2rem;
+    opacity: 0.15;
+    animation: floatAround 20s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .float-food:nth-child(1) { top: 10%; left: 5%; animation-delay: 0s; }
+  .float-food:nth-child(2) { top: 30%; right: 8%; animation-delay: -4s; font-size: 1.5rem; }
+  .float-food:nth-child(3) { top: 60%; left: 3%; animation-delay: -8s; }
+  .float-food:nth-child(4) { top: 80%; right: 5%; animation-delay: -12s; font-size: 1.8rem; }
+  .float-food:nth-child(5) { top: 45%; left: 10%; animation-delay: -16s; font-size: 1.3rem; }
+
+  @keyframes floatAround {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-20px) rotate(10deg); }
+    50% { transform: translateY(-10px) rotate(-5deg); }
+    75% { transform: translateY(-25px) rotate(8deg); }
+  }
+
+  .screen {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+    z-index: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .screen.hidden { 
+    transform: translateX(100%); 
+    opacity: 0; 
+    pointer-events: none; 
+    z-index: 0; 
+  }
+  .screen.exit-left { 
+    transform: translateX(-100%); 
+    opacity: 0; 
+    pointer-events: none; 
+    z-index: 0; 
+  }
+
+  .title-text {
+    font-family: 'Fredoka One', cursive;
+    background: linear-gradient(135deg, var(--orange) 0%, var(--red) 50%, var(--orange-dark) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(2px 3px 0px rgba(93,58,26,0.2));
+  }
+
+  .subtitle-text {
+    font-family: 'Nunito', sans-serif;
+    color: var(--brown);
+  }
+
+  .card {
+    background: var(--warm-white);
+    border-radius: 20px;
+    box-shadow: 0 4px 20px var(--shadow), 0 1px 3px var(--shadow);
+    border: 1px solid rgba(255,255,255,0.8);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--shadow-lg); }
+
+  .btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 0.5px;
+  }
+  .btn:active { transform: scale(0.95); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--orange) 0%, var(--orange-dark) 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(255,140,0,0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+    padding: 16px 32px;
+    font-size: 1.1rem;
+  }
+  .btn-primary:hover { 
+    box-shadow: 0 6px 25px rgba(255,140,0,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+    transform: translateY(-2px);
+  }
+
+  .btn-secondary {
+    background: linear-gradient(135deg, var(--red-light) 0%, var(--red) 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(231,76,60,0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+    padding: 16px 32px;
+    font-size: 1.1rem;
+  }
+  .btn-secondary:hover { 
+    box-shadow: 0 6px 25px rgba(231,76,60,0.45);
+    transform: translateY(-2px);
+  }
+
+  .btn-small {
+    padding: 10px 20px;
+    font-size: 0.9rem;
+    border-radius: 12px;
+  }
+
+  .btn-ghost {
+    background: rgba(255,255,255,0.6);
+    color: var(--brown);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    padding: 12px 24px;
+    font-size: 0.95rem;
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.9); }
+
+  .ingredient-card {
+    background: var(--warm-white);
+    border-radius: 16px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 10px var(--shadow);
+    border: 2px solid transparent;
+    user-select: none;
+    position: relative;
+  }
+  .ingredient-card:hover { 
+    transform: translateY(-3px) scale(1.03); 
+    box-shadow: 0 6px 20px var(--shadow-lg);
+    border-color: var(--orange-light);
+  }
+  .ingredient-card:active { transform: scale(0.95); }
+  .ingredient-card.selected { 
+    border-color: var(--orange);
+    background: linear-gradient(135deg, #FFF8E1, #FFF3E0);
+    box-shadow: 0 4px 15px rgba(255,140,0,0.3);
+  }
+  .ingredient-card .emoji { font-size: 2rem; display: block; margin-bottom: 4px; }
+  .ingredient-card .name { font-size: 0.75rem; font-weight: 700; color: var(--brown); }
+  .ingredient-card .price { 
+    font-size: 0.65rem; 
+    color: var(--green); 
+    font-weight: 800;
+    background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+    padding: 2px 8px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-top: 4px;
+  }
+
+  .burger-preview {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    padding: 24px 20px 20px;
+    min-height: 240px;
+    position: relative;
+    gap: 0;
+  }
+  .burger-preview::after {
+    content: '';
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 24px;
+    background: radial-gradient(ellipse, rgba(160,130,100,0.18) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .burger-layer-wrapper {
+    cursor: pointer;
+    transition: transform 0.2s ease, filter 0.2s ease;
+    animation: layerDrop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    z-index: 1;
+  }
+  .burger-layer-wrapper:hover {
+    transform: scale(1.07) translateY(-4px);
+    filter: brightness(1.1) drop-shadow(0 4px 8px rgba(0,0,0,0.18));
+    z-index: 10;
+  }
+  @keyframes layerDrop {
+    0% { transform: translateY(-38px) scaleX(0.72) scaleY(0.3); opacity: 0; }
+    50% { transform: translateY(4px) scaleX(1.05) scaleY(1.08); opacity: 1; }
+    72% { transform: translateY(-2px) scaleX(0.98) scaleY(0.97); }
+    100% { transform: translateY(0) scaleX(1) scaleY(1); opacity: 1; }
+  }
+  .bl { position: relative; box-sizing: border-box; flex-shrink: 0; }
+  .bl-bun-bottom { width:194px; height:36px; background:linear-gradient(180deg,#D4915E 0%,#BF7A42 45%,#A86530 80%,#95582A 100%); border-radius:5px 5px 97px 97px/5px 5px 36px 36px; box-shadow:0 5px 12px rgba(0,0,0,0.28),inset 0 3px 8px rgba(255,255,255,0.12); }
+  .bl-bun-bottom-brioche { width:194px; height:38px; background:linear-gradient(180deg,#E2A858 0%,#CC9040 45%,#B47C2E 80%,#A06E24 100%); border-radius:5px 5px 97px 97px/5px 5px 38px 38px; box-shadow:0 5px 12px rgba(0,0,0,0.25),inset 0 3px 10px rgba(255,255,255,0.2); }
+  .bl-bun-bottom-pretzel { width:194px; height:36px; background:linear-gradient(180deg,#8B5E3C 0%,#704828 45%,#5E3B1E 80%,#4E3018 100%); border-radius:5px 5px 97px 97px/5px 5px 36px 36px; box-shadow:0 5px 12px rgba(0,0,0,0.35); }
+  .bl-bun-top-sesame { width:194px; height:56px; background:radial-gradient(ellipse at 48% 32%,#EDBE7A 0%,#D89458 40%,#B87540 75%,#A06030 100%); border-radius:97px 97px 7px 7px/56px 56px 7px 7px; box-shadow:0 -4px 12px rgba(0,0,0,0.08),inset 0 12px 18px rgba(255,255,255,0.22); }
+  .bl-bun-top-sesame::after { content:''; position:absolute; top:9px; left:30px; width:8px; height:4.5px; background:#FFFDE7; border-radius:50%; transform:rotate(-12deg); box-shadow:26px 3px 0 0 #FFFDE7,-18px 6px 0 0 #FFFDE7,50px 9px 0 -1px #FFFDE7,-6px 16px 0 0 #FFFDE7,62px 16px 0 -1px #FFFDE7,14px 22px 0 0 #FFFDE7,-28px 14px 0 -1px #FFFDE7,38px 24px 0 0 #FFFDE7,-14px 26px 0 -1px #FFFDE7,76px 12px 0 0 #FFFDE7,4px 32px 0 -1px #FFFDE7,48px 30px 0 0 #FFFDE7; }
+  .bl-bun-top-brioche { width:194px; height:58px; background:radial-gradient(ellipse at 45% 32%,#EEBB68 0%,#D89838 40%,#B87A24 75%,#9E6418 100%); border-radius:97px 97px 7px 7px/58px 58px 7px 7px; box-shadow:0 -4px 12px rgba(0,0,0,0.08),inset 0 12px 18px rgba(255,255,255,0.28); }
+  .bl-bun-top-brioche::before { content:''; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(145deg,rgba(255,255,255,0.3) 0%,transparent 45%); pointer-events:none; }
+  .bl-bun-top-pretzel { width:194px; height:56px; background:radial-gradient(ellipse at 50% 32%,#9E6B42 0%,#7D4E2A 40%,#5D3A1A 75%,#4A2E14 100%); border-radius:97px 97px 7px 7px/56px 56px 7px 7px; box-shadow:0 -4px 12px rgba(0,0,0,0.12),inset 0 8px 14px rgba(255,255,255,0.1); }
+  .bl-bun-top-pretzel::after { content:''; position:absolute; top:13px; left:28px; width:5px; height:5px; background:rgba(255,255,255,0.88); border-radius:50%; box-shadow:32px 6px 0 0 rgba(255,255,255,0.88),-18px 10px 0 0 rgba(255,255,255,0.88),58px 12px 0 0 rgba(255,255,255,0.88),12px 20px 0 0 rgba(255,255,255,0.88),-8px 23px 0 0 rgba(255,255,255,0.88),42px 22px 0 0 rgba(255,255,255,0.88),72px 18px 0 0 rgba(255,255,255,0.88),-28px 18px 0 0 rgba(255,255,255,0.88),25px 30px 0 0 rgba(255,255,255,0.88),55px 28px 0 0 rgba(255,255,255,0.88); }
+  .bl-patty-beef { width:186px; height:28px; background:linear-gradient(180deg,#6D4C2F 0%,#5A3B22 35%,#4A3020 70%,#3E2818 100%); border-radius:80px/10px; box-shadow:0 3px 10px rgba(0,0,0,0.38),inset 0 2px 4px rgba(255,255,255,0.06); }
+  .bl-patty-chicken { width:182px; height:24px; background:linear-gradient(180deg,#D8A458 0%,#C49040 40%,#AC7C30 75%,#986C28 100%); border-radius:78px/9px; box-shadow:0 3px 10px rgba(0,0,0,0.28),inset 0 2px 4px rgba(255,255,255,0.12); }
+  .bl-patty-chicken::before { content:''; position:absolute; top:6px; left:10%; right:10%; height:2px; background:repeating-linear-gradient(90deg,rgba(0,0,0,0.1) 0px,rgba(0,0,0,0.1) 12px,transparent 12px,transparent 20px); border-radius:2px; }
+  .bl-patty-veggie { width:184px; height:22px; background:linear-gradient(90deg,#7B8B4E 0%,#8B9B5E 15%,#6B7B3E 30%,#8B9B5E 45%,#7B8B4E 60%,#8B9B5E 75%,#6B7B3E 90%,#8B9B5E 100%); border-radius:76px/8px; box-shadow:0 3px 10px rgba(0,0,0,0.22); }
+  .bl-patty-fish { width:180px; height:20px; background:linear-gradient(180deg,#ECC87E 0%,#DAB66E 40%,#C8A45E 75%,#B89450 100%); border-radius:75px/8px; box-shadow:0 3px 10px rgba(0,0,0,0.18),inset 0 2px 4px rgba(255,255,255,0.15); }
+  .bl-bacon { width:196px; height:11px; background:repeating-linear-gradient(90deg,#A0522D 0px,#C48040 5px,#8B4513 10px,#D2691E 15px,#B85C30 20px,#CD853F 25px,#8B4513 30px,#A0522D 35px); border-radius:3px; box-shadow:0 2px 6px rgba(0,0,0,0.22); }
+  .bl-cheese-cheddar { width:208px; height:18px; background:linear-gradient(180deg,#FFC107 0%,#FFB000 40%,#FF9800 100%); clip-path:polygon(0% 0%,100% 0%,100% 38%,95% 62%,90% 42%,84% 65%,78% 44%,72% 63%,66% 40%,60% 62%,54% 42%,48% 65%,42% 40%,36% 63%,30% 42%,24% 65%,18% 44%,12% 62%,6% 40%,0% 58%); filter:drop-shadow(0 3px 5px rgba(255,152,0,0.3)); }
+  .bl-cheese-swiss { width:204px; height:16px; background:radial-gradient(ellipse 10px 8px at 24px 8px,rgba(255,250,235,0.92) 52%,transparent 53%),radial-gradient(ellipse 8px 7px at 62px 7px,rgba(255,250,235,0.92) 52%,transparent 53%),radial-gradient(ellipse 12px 9px at 108px 8px,rgba(255,250,235,0.92) 52%,transparent 53%),radial-gradient(ellipse 9px 7px at 152px 7px,rgba(255,250,235,0.92) 52%,transparent 53%),linear-gradient(180deg,#F5E6A8 0%,#EDD98A 50%,#E5CC78 100%); border-radius:3px; box-shadow:0 3px 6px rgba(0,0,0,0.12); }
+  .bl-cheese-pepperjack { width:208px; height:16px; background:radial-gradient(circle 2.8px at 20px 6px,#D84315 72%,transparent 73%),radial-gradient(circle 2.2px at 46px 10px,#BF360C 72%,transparent 73%),radial-gradient(circle 2.8px at 76px 4px,#E64A19 72%,transparent 73%),radial-gradient(circle 2.2px at 106px 9px,#BF360C 72%,transparent 73%),radial-gradient(circle 2.8px at 136px 5px,#D84315 72%,transparent 73%),radial-gradient(circle 2.2px at 162px 8px,#E64A19 72%,transparent 73%),radial-gradient(circle 2.8px at 188px 6px,#BF360C 72%,transparent 73%),linear-gradient(180deg,#FFD54F 0%,#FFB300 50%,#FFA000 100%); clip-path:polygon(0% 0%,100% 0%,100% 40%,94% 64%,88% 44%,82% 68%,76% 46%,70% 65%,64% 42%,58% 66%,52% 44%,46% 67%,40% 42%,34% 66%,28% 44%,22% 68%,16% 46%,10% 64%,4% 42%,0% 60%); filter:drop-shadow(0 3px 5px rgba(255,152,0,0.28)); }
+  .bl-cheese-blue { width:204px; height:16px; background:radial-gradient(ellipse 20px 9px at 30px 8px,#7B9BB5 0%,transparent 68%),radial-gradient(ellipse 16px 8px at 90px 7px,#6B8BA5 0%,transparent 68%),radial-gradient(ellipse 22px 9px at 155px 8px,#8BABB5 0%,transparent 68%),linear-gradient(180deg,#D0DCE6 0%,#C0CED8 50%,#B4C4D0 100%); border-radius:3px; box-shadow:0 3px 6px rgba(0,0,0,0.12); }
+  .bl-lettuce { width:218px; height:22px; background:linear-gradient(90deg,#43A047 0%,#66BB6A 12%,#388E3C 24%,#81C784 36%,#4CAF50 48%,#66BB6A 60%,#388E3C 72%,#81C784 84%,#4CAF50 96%,#66BB6A 100%); clip-path:polygon(1% 32%,6% 10%,12% 38%,18% 6%,25% 35%,32% 4%,38% 40%,44% 8%,50% 34%,56% 6%,62% 38%,68% 10%,74% 36%,80% 6%,86% 34%,92% 8%,98% 32%,100% 28%,100% 68%,98% 90%,92% 62%,86% 94%,80% 64%,74% 92%,68% 62%,62% 90%,56% 66%,50% 92%,44% 60%,38% 96%,32% 62%,25% 94%,18% 65%,12% 92%,6% 64%,1% 88%,0% 72%); filter:drop-shadow(0 2px 5px rgba(0,0,0,0.12)); }
+  .bl-tomato { width:170px; height:14px; background:radial-gradient(ellipse at 35% 48%,#FF8A80 0%,#EF5350 28%,#E53935 58%,#C62828 100%); border-radius:7px; box-shadow:0 2px 6px rgba(0,0,0,0.18); }
+  .bl-onion { width:178px; height:12px; background:repeating-linear-gradient(90deg,rgba(248,240,255,0.92) 0px,rgba(230,218,242,0.88) 11px,rgba(248,240,255,0.92) 13px,rgba(230,218,242,0.88) 24px,rgba(248,240,255,0.92) 26px,rgba(230,218,242,0.88) 37px); border-radius:6px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+  .bl-pickle { width:168px; height:9px; background:repeating-linear-gradient(90deg,#8BC34A 0px,#6FA830 8px,#7CB342 10px,#5D9628 18px); border-radius:5px; box-shadow:0 2px 5px rgba(0,0,0,0.15); opacity:0.92; }
+  .bl-mushroom { width:174px; height:12px; background:linear-gradient(90deg,#8D6E63 0%,#A1887F 10%,#795548 22%,#A1887F 34%,#8D6E63 46%,#A1887F 58%,#795548 70%,#A1887F 82%,#8D6E63 94%,#A1887F 100%); border-radius:6px; box-shadow:0 2px 5px rgba(0,0,0,0.2); }
+  .bl-jalapeno { width:170px; height:9px; background:repeating-linear-gradient(90deg,#4CAF50 0px,#388E3C 6px,#EF5350 7px,#D32F2F 9px,#4CAF50 10px,#388E3C 16px,#EF5350 17px,#D32F2F 19px,#4CAF50 20px,#388E3C 26px,#EF5350 27px,#D32F2F 29px); border-radius:5px; box-shadow:0 2px 5px rgba(0,0,0,0.15); }
+  .bl-avocado { width:184px; height:14px; background:linear-gradient(180deg,#C5E1A5 0%,#AED581 35%,#9CCC65 65%,#8BC34A 100%); border-radius:7px; box-shadow:0 2px 6px rgba(0,0,0,0.12); }
+  .bl-avocado::before { content:''; position:absolute; top:4px; left:14%; width:8px; height:5px; background:#6D4C41; border-radius:50%; box-shadow:52px 0 0 0 #6D4C41,104px 0 0 0 #6D4C41; }
+  .bl-sauce { height:6px; border-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,0.1); opacity:0.88; }
+
+  .empty-plate {
+    font-size: 4rem;
+    opacity: 0.3;
+    animation: gentlePulse 2s ease-in-out infinite;
+  }
+  @keyframes gentlePulse {
+    0%, 100% { transform: scale(1); opacity: 0.3; }
+    50% { transform: scale(1.05); opacity: 0.4; }
+  }
+
+  .customer-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    box-shadow: 0 4px 15px var(--shadow);
+    position: relative;
+  }
+  .mood-badge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    font-size: 1.2rem;
+    background: white;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+
+  .stars { display: flex; gap: 4px; }
+  .stars i { color: #DDD; font-size: 1.2rem; transition: color 0.3s ease, transform 0.3s ease; }
+  .stars i.filled { color: var(--yellow); transform: scale(1.1); }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .chip-like { background: linear-gradient(135deg, #E8F5E9, #C8E6C9); color: #2E7D32; }
+  .chip-dislike { background: linear-gradient(135deg, #FFEBEE, #FFCDD2); color: #C62828; }
+  .chip-budget { background: linear-gradient(135deg, #E3F2FD, #BBDEFB); color: #1565C0; }
+
+  .progress-bar {
+    height: 8px;
+    background: #F0E0D0;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: var(--brown-dark);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    z-index: 1000;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .sparkle {
+    position: absolute;
+    pointer-events: none;
+    font-size: 1rem;
+    animation: sparkleAnim 0.8s ease-out forwards;
+  }
+  @keyframes sparkleAnim {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+  }
+
+  .confetti-piece {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    z-index: 999;
+    pointer-events: none;
+    animation: confettiFall 2s ease-out forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--brown-light); border-radius: 10px; }
+
+  .tab-btn {
+    padding: 8px 16px;
+    border-radius: 25px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: rgba(255,255,255,0.5);
+    color: var(--brown);
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+    color: white;
+    box-shadow: 0 3px 12px rgba(255,140,0,0.4);
+  }
+
+  .bounce-in {
+    animation: bounceIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes bounceIn {
+    0% { transform: scale(0); }
+    100% { transform: scale(1); }
+  }
+
+  .slide-up {
+    animation: slideUp 0.5s ease-out;
+  }
+  @keyframes slideUp {
+    0% { transform: translateY(30px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+
+  .typewriter { overflow: hidden; border-right: 2px solid var(--orange); animation: blink 0.8s step-end infinite; }
+  @keyframes blink { 50% { border-color: transparent; } }
+
+  .custom-burger-name {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    background: linear-gradient(135deg, var(--orange), var(--red));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .sound-controls { position:fixed; top:12px; right:12px; display:flex; gap:6px; z-index:100; }
+  .sound-btn { width:36px; height:36px; border-radius:50%; border:none; cursor:pointer; font-size:0.85rem; display:flex; align-items:center; justify-content:center; transition:all 0.2s ease; box-shadow:0 2px 8px rgba(0,0,0,0.15); }
+  .sound-btn:hover { transform:scale(1.1); }
+  .sound-btn:active { transform:scale(0.95); }
+  .sound-btn.on { background:linear-gradient(135deg,#FF8C00,#E67300); color:white; }
+  .sound-btn.off { background:rgba(255,255,255,0.7); color:#999; }
+
+  @media (max-width: 480px) {
+    .game-container { max-width: 100%; }
+    .ingredient-card .emoji { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="float-food">🍟</div>
+<div class="float-food">🥤</div>
+<div class="float-food">🌮</div>
+<div class="float-food">🧀</div>
+<div class="float-food">🌶️</div>
+
+<div id="toast" class="toast"></div>
+
+<div class="sound-controls">
+  <button class="sound-btn on" id="musicBtn" onclick="toggleMusic()" title="Music"><i class="fas fa-music"></i></button>
+  <button class="sound-btn on" id="soundBtn" onclick="toggleSound()" title="Sound"><i class="fas fa-volume-high"></i></button>
+</div>
+
+<div class="game-container">
+
+  <div id="menuScreen" class="screen" style="background: linear-gradient(180deg, #FFF8F0 0%, #FFE8CC 40%, #FFD699 100%);">
+    <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:30px 24px; text-align:center;">
+      <div style="margin-bottom:10px;">
+        <span style="font-size:4.5rem; display:block; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15));">🍔</span>
+      </div>
+      <h1 class="title-text" style="font-size:2.8rem; line-height:1.1; margin-bottom:4px;">Burger Boss</h1>
+      <div style="display:inline-flex; align-items:center; gap:6px; background:linear-gradient(135deg, var(--orange), var(--red)); padding:4px 14px; border-radius:20px; margin-bottom:20px;">
+        <span style="color:white; font-size:0.75rem; font-weight:800; letter-spacing:2px;">AI POWERED</span>
+        <i class="fas fa-bolt" style="color:var(--yellow); font-size:0.7rem;"></i>
+      </div>
+      <p class="subtitle-text" style="font-size:1rem; opacity:0.7; margin-bottom:40px; max-width:280px; line-height:1.5;">
+        Craft delicious burgers, serve happy customers, and become the ultimate Burger Boss!
+      </p>
+      <div style="width:100%; max-width:320px; display:flex; flex-direction:column; gap:16px;">
+        <button class="btn btn-primary bounce-in" style="font-size:1.15rem; padding:20px 32px; animation-delay:0.1s;" onclick="startServeMode()">
+          <i class="fas fa-users" style="margin-right:8px;"></i> Serve Customers
+        </button>
+        <button class="btn btn-secondary bounce-in" style="font-size:1.15rem; padding:20px 32px; animation-delay:0.25s;" onclick="startCreateMode()">
+          <i class="fas fa-hat-chef fa-star" style="margin-right:8px;"></i> Create Your Own
+        </button>
+      </div>
+      <div id="statsBar" class="card" style="margin-top:30px; padding:14px 24px; display:flex; gap:24px; justify-content:center; background:rgba(255,255,255,0.7);">
+        <div style="text-align:center;">
+          <div style="font-family:'Fredoka One',cursive; font-size:1.3rem; color:var(--orange);" id="totalServed">0</div>
+          <div style="font-size:0.7rem; font-weight:700; color:var(--brown); opacity:0.6;">SERVED</div>
+        </div>
+        <div style="width:1px; background:var(--brown-light); opacity:0.3;"></div>
+        <div style="text-align:center;">
+          <div style="font-family:'Fredoka One',cursive; font-size:1.3rem; color:var(--red);" id="avgScore">--</div>
+          <div style="font-size:0.7rem; font-weight:700; color:var(--brown); opacity:0.6;">AVG SCORE</div>
+        </div>
+        <div style="width:1px; background:var(--brown-light); opacity:0.3;"></div>
+        <div style="text-align:center;">
+          <div style="font-family:'Fredoka One',cursive; font-size:1.3rem; color:var(--green);" id="totalEarned">$0</div>
+          <div style="font-size:0.7rem; font-weight:700; color:var(--brown); opacity:0.6;">EARNED</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="customerScreen" class="screen hidden" style="background: linear-gradient(180deg, #FFF8F0 0%, #FFE8CC 100%);">
+    <div style="padding:20px 20px 0;">
+      <button class="btn btn-ghost btn-small" onclick="goToMenu()" style="margin-bottom:16px;">
+        <i class="fas fa-arrow-left" style="margin-right:6px;"></i> Back
+      </button>
+    </div>
+    <div style="flex:1; padding:0 20px 30px; display:flex; flex-direction:column; align-items:center;">
+      <div id="customerCard" class="card slide-up" style="width:100%; padding:24px; text-align:center; margin-bottom:20px;"></div>
+      <button class="btn btn-primary" style="width:100%; max-width:320px; font-size:1.05rem;" onclick="goToCooking()">
+        <i class="fas fa-fire-burner" style="margin-right:8px;"></i> Start Cooking!
+      </button>
+    </div>
+  </div>
+
+  <div id="cookingScreen" class="screen hidden" style="background: linear-gradient(180deg, #FFF8F0 0%, #FFECD2 100%);">
+    <div style="padding:16px 20px 0; display:flex; justify-content:space-between; align-items:center;">
+      <button class="btn btn-ghost btn-small" onclick="goToCustomer()">
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <div id="budgetIndicator" class="chip chip-budget" style="font-size:0.85rem; padding:6px 14px;"></div>
+    </div>
+    <div class="card" style="margin:16px 20px; min-height:240px; background: linear-gradient(180deg, #FFFAF5, #FFF3E8); position:relative; overflow:visible;">
+      <div style="position:absolute; top:10px; left:16px; font-size:0.7rem; font-weight:800; color:var(--brown); opacity:0.4; letter-spacing:1px; z-index:2;">PREVIEW</div>
+      <div id="burgerPreview" class="burger-preview">
+        <div class="empty-plate">🍽️</div>
+      </div>
+    </div>
+    <div style="padding:0 20px; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <span style="font-size:0.85rem; font-weight:700; color:var(--brown); opacity:0.6;">
+        <span id="ingredientCount">0</span> ingredients
+      </span>
+      <span style="font-family:'Fredoka One',cursive; font-size:1.1rem; color:var(--green);">
+        $<span id="currentPrice">0</span>
+      </span>
+    </div>
+    <div id="categoryTabs" style="padding:0 20px; display:flex; gap:8px; overflow-x:auto; margin-bottom:12px; padding-bottom:4px;"></div>
+    <div id="ingredientsGrid" style="padding:0 20px; display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; flex:1; overflow-y:auto; padding-bottom:20px;"></div>
+    <div style="padding:12px 20px 24px; display:flex; gap:10px;">
+      <button class="btn btn-ghost" style="flex:0 0 auto; padding:14px 18px;" onclick="clearBurger()">
+        <i class="fas fa-trash"></i>
+      </button>
+      <button id="serveBtn" class="btn btn-primary" style="flex:1; font-size:1.05rem;" onclick="serveBurger()" disabled>
+        <i class="fas fa-check" style="margin-right:8px;"></i> <span id="serveBtnText">Serve Burger</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="resultsScreen" class="screen hidden" style="background: linear-gradient(180deg, #FFF8F0 0%, #FFE8CC 100%);">
+    <div style="flex:1; padding:30px 20px; display:flex; flex-direction:column; align-items:center; overflow-y:auto;">
+      <div id="resultsContent" style="width:100%; max-width:400px;"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let audioCtx=null,musicEnabled=true,soundEnabled=true,musicInterval=null,musicGain=null;
+function initAudio(){if(audioCtx)return;audioCtx=new(window.AudioContext||window.webkitAudioContext());musicGain=audioCtx.createGain();musicGain.gain.value=0.06;musicGain.connect(audioCtx.destination);}
+function playTone(f,d,t,v,dest){if(!audioCtx)initAudio();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.value=v||0.1;g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);o.connect(g);g.connect(dest||audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}
+function playNoise(d,v,freq){if(!audioCtx)initAudio();const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*d,audioCtx.sampleRate),data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;const src=audioCtx.createBufferSource();src.buffer=buf;const g=audioCtx.createGain();g.gain.value=v||0.05;g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d);if(freq){const f=audioCtx.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=1;src.connect(f);f.connect(g);}else src.connect(g);g.connect(audioCtx.destination);src.start();}
+function playClick(){if(!soundEnabled)return;initAudio();playNoise(0.05,0.08,2000);}
+function playPop(){if(!soundEnabled)return;initAudio();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(600,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(1200,audioCtx.currentTime+0.08);g.gain.value=0.12;g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.12);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.12);}
+function playSizzle(){if(!soundEnabled)return;initAudio();for(let i=0;i<6;i++)setTimeout(()=>playNoise(0.15,0.04,3000+Math.random()*2000),i*80);}
+function playSuccess(){if(!soundEnabled)return;initAudio();[523,659,784,1047].forEach((n,i)=>setTimeout(()=>playTone(n,0.25,'sine',0.1),i*120));}
+function playFail(){if(!soundEnabled)return;initAudio();[400,350,300,200].forEach((n,i)=>setTimeout(()=>playTone(n,0.3,'triangle',0.08),i*150));}
+const melody=[392,440,494,523,494,440,392,349,330,349,392,440,392,349,330,294,262,294,330,349,330,294,262,247,262,294,330,392,349,330,294,262];let melodyIdx=0;
+function startMusic(){if(musicInterval)return;initAudio();function pn(){if(!musicEnabled)return;playTone(melody[melodyIdx],0.35,'sine',0.06,musicGain);playTone(melody[melodyIdx]*0.5,0.35,'triangle',0.03,musicGain);melodyIdx=(melodyIdx+1)%melody.length;}pn();musicInterval=setInterval(pn,400);}
+function stopMusic(){if(musicInterval){clearInterval(musicInterval);musicInterval=null;}}
+function toggleMusic(){musicEnabled=!musicEnabled;const b=document.getElementById('musicBtn');if(musicEnabled){b.className='sound-btn on';b.innerHTML='<i class="fas fa-music"></i>';startMusic();}else{b.className='sound-btn off';b.innerHTML='<i class="fas fa-music" style="opacity:0.5"></i>';stopMusic();}}
+function toggleSound(){soundEnabled=!soundEnabled;const b=document.getElementById('soundBtn');if(soundEnabled){b.className='sound-btn on';b.innerHTML='<i class="fas fa-volume-high"></i>';}else{b.className='sound-btn off';b.innerHTML='<i class="fas fa-volume-xmark"></i>';}}
+let musicStarted=false;document.addEventListener('click',function(){if(!musicStarted&&musicEnabled){musicStarted=true;startMusic();}},{once:false});
+
+const ingredients=[
+  {id:'bun_top',name:'Sesame Top',emoji:'🍔',category:'buns',price:1,layer:true},
+  {id:'bun_bottom',name:'Bottom Bun',emoji:'🟤',category:'buns',price:1,layer:true},
+  {id:'brioche_top',name:'Brioche Top',emoji:'🥐',category:'buns',price:1.5,layer:true},
+  {id:'brioche_bottom',name:'Brioche Base',emoji:'🟫',category:'buns',price:1.5,layer:true},
+  {id:'pretzel_top',name:'Pretzel Top',emoji:'🥨',category:'buns',price:2,layer:true},
+  {id:'pretzel_bottom',name:'Pretzel Base',emoji:'🟠',category:'buns',price:2,layer:true},
+  {id:'beef',name:'Beef Patty',emoji:'🥩',category:'patties',price:3,layer:true},
+  {id:'chicken',name:'Chicken',emoji:'🍗',category:'patties',price:2.5,layer:true},
+  {id:'veggie',name:'Veggie Patty',emoji:'🟢',category:'patties',price:2,layer:true},
+  {id:'fish',name:'Fish Fillet',emoji:'🐟',category:'patties',price:3.5,layer:true},
+  {id:'bacon',name:'Crispy Bacon',emoji:'🥓',category:'patties',price:2,layer:true},
+  {id:'cheddar',name:'Cheddar',emoji:'🧀',category:'cheese',price:1,layer:true},
+  {id:'swiss',name:'Swiss',emoji:'🫕',category:'cheese',price:1.5,layer:true},
+  {id:'pepperjack',name:'Pepper Jack',emoji:'🟡',category:'cheese',price:1.5,layer:true},
+  {id:'blue',name:'Blue Cheese',emoji:'🔵',category:'cheese',price:2,layer:true},
+  {id:'lettuce',name:'Lettuce',emoji:'🥬',category:'veggies',price:0.5,layer:true},
+  {id:'tomato',name:'Tomato',emoji:'🍅',category:'veggies',price:0.5,layer:true},
+  {id:'onion',name:'Onion Rings',emoji:'🧅',category:'veggies',price:0.5,layer:true},
+  {id:'pickle',name:'Pickles',emoji:'🥒',category:'veggies',price:0.5,layer:true},
+  {id:'mushroom',name:'Mushrooms',emoji:'🍄',category:'veggies',price:1,layer:true},
+  {id:'jalapeno',name:'Jalapeño',emoji:'🌶️',category:'veggies',price:0.5,layer:true},
+  {id:'avocado',name:'Avocado',emoji:'🥑',category:'veggies',price:1.5,layer:true},
+  {id:'ketchup',name:'Ketchup',emoji:'🔴',category:'sauces',price:0.25,layer:true},
+  {id:'mustard',name:'Mustard',emoji:'🟡',category:'sauces',price:0.25,layer:true},
+  {id:'mayo',name:'Mayo',emoji:'⬜',category:'sauces',price:0.25,layer:true},
+  {id:'bbq',name:'BBQ Sauce',emoji:'🟤',category:'sauces',price:0.5,layer:true},
+  {id:'sriracha',name:'Sriracha',emoji:'🔴',category:'sauces',price:0.5,layer:true},
+  {id:'fries',name:'Fries',emoji:'🍟',category:'extras',price:1.5,layer:false},
+  {id:'drink',name:'Soda',emoji:'🥤',category:'extras',price:2,layer:false},
+  {id:'nuggets',name:'Nuggets',emoji:'🟤',category:'extras',price:3,layer:false},
+  {id:'onion_rings',name:'Onion Rings',emoji:'🧅',category:'extras',price:2,layer:false},
+  {id:'cookie',name:'Cookie',emoji:'🍪',category:'extras',price:1.5,layer:false},
+];
+
+const categories=[
+  {id:'all',name:'All',icon:'🍽️'},{id:'buns',name:'Buns',icon:'🍞'},{id:'patties',name:'Patties',icon:'🥩'},
+  {id:'cheese',name:'Cheese',icon:'🧀'},{id:'veggies',name:'Veggies',icon:'🥬'},{id:'sauces',name:'Sauces',icon:'🔥'},
+  {id:'extras',name:'Sides',icon:'🍟'},
+];
+
+const customers=[
+  {name:'Penny',avatar:'👩',personality:'Cheerful & Chatty',mood:'😊',moodColor:'#4CAF50',budget:8,tipMultiplier:1.2,likes:['cheddar','lettuce','tomato'],dislikes:['onion','pickle'],request:"I'd love a classic cheeseburger with fresh veggies! Nothing too crazy please!",bgGradient:'linear-gradient(135deg, #FFCDD2, #F8BBD0)'},
+  {name:'Big Mike',avatar:'👨',personality:'Hungry & Impatient',mood:'😤',moodColor:'#FF9800',budget:12,tipMultiplier:0.9,likes:['beef','bacon','bbq'],dislikes:['veggie','mushroom'],request:"MEAT. LOTS OF IT. Double patty, bacon, and make it big! No rabbit food!",bgGradient:'linear-gradient(135deg, #FFCC80, #FFB74D)'},
+  {name:'Luna',avatar:'👩‍🦰',personality:'Adventurous Foodie',mood:'🤩',moodColor:'#9C27B0',budget:15,tipMultiplier:1.5,likes:['pepperjack','jalapeno','avocado','sriracha'],dislikes:['ketchup'],request:"Surprise me! I love bold flavors — spicy, cheesy, the works!",bgGradient:'linear-gradient(135deg, #E1BEE7, #CE93D8)'},
+  {name:'Grandma Rose',avatar:'👵',personality:'Sweet & Picky',mood:'🙂',moodColor:'#795548',budget:6,tipMultiplier:1.0,likes:['chicken','lettuce','mayo','swiss'],dislikes:['sriracha','jalapeno','bbq'],request:"Something simple and mild, dear. No spicy things for my tummy!",bgGradient:'linear-gradient(135deg, #D7CCC8, #BCAAA4)'},
+  {name:'DJ Fresh',avatar:'🧑‍🎤',personality:'Cool & Trendy',mood:'😎',moodColor:'#2196F3',budget:10,tipMultiplier:1.3,likes:['brioche_top','avocado','blue','fries'],dislikes:['ketchup','mustard'],request:"Make it aesthetic! Premium buns, fancy cheese — my followers are watching!",bgGradient:'linear-gradient(135deg, #BBDEFB, #90CAF9)'},
+  {name:'Timmy',avatar:'👦',personality:'Picky Kid',mood:'😐',moodColor:'#607D8B',budget:5,tipMultiplier:0.8,likes:['beef','cheddar','ketchup','fries','nuggets'],dislikes:['lettuce','tomato','onion','pickle','mushroom'],request:"Just a plain burger with cheese and ketchup. And FRIES! No green stuff!!",bgGradient:'linear-gradient(135deg, #CFD8DC, #B0BEC5)'},
+  {name:'Chef Gordon',avatar:'👨‍🍳',personality:'Harsh Critic',mood:'🧐',moodColor:'#F44336',budget:20,tipMultiplier:2.0,likes:['pretzel_top','swiss','mushroom','mustard'],dislikes:['ketchup','nuggets'],request:"I expect perfection. Balance of flavors, quality ingredients. Don't disappoint me.",bgGradient:'linear-gradient(135deg, #FFCDD2, #EF9A9A)'},
+  {name:'Sunny',avatar:'👩‍🦱',personality:'Health-Conscious',mood:'🌿',moodColor:'#4CAF50',budget:9,tipMultiplier:1.1,likes:['veggie','avocado','lettuce','tomato','mushroom'],dislikes:['bacon','bbq'],request:"I'm vegetarian! Load it with fresh veggies and avocado please!",bgGradient:'linear-gradient(135deg, #C8E6C9, #A5D6A7)'},
+  {name:'Officer Dan',avatar:'👮',personality:'No-Nonsense',mood:'😑',moodColor:'#1565C0',budget:7,tipMultiplier:1.0,likes:['beef','cheddar','lettuce','onion'],dislikes:[],request:"Standard beef burger. Nothing fancy. I'm on my lunch break.",bgGradient:'linear-gradient(135deg, #90CAF9, #64B5F6)'},
+  {name:'Zara',avatar:'🧕',personality:'Spicy Lover',mood:'🔥',moodColor:'#FF5722',budget:11,tipMultiplier:1.4,likes:['chicken','pepperjack','jalapeno','sriracha','onion'],dislikes:['swiss','blue'],request:"THE HOTTER THE BETTER! Make me sweat! Extra spicy everything!",bgGradient:'linear-gradient(135deg, #FFCCBC, #FFAB91)'},
+];
+
+const burgerNames=["The Mighty Stack","Cheese Dream","Burger Bliss","The Big Boss","Flavor Explosion","Stack Master","The Classic","Gourmet Glory","The Beast","Deluxe Delight","Sizzle Burger","The Tower","Juicy Joy","Perfect Patty","Boss Special","Ultimate Stack"];
+
+let gameState={mode:null,currentCustomer:null,selectedIngredients:[],activeCategory:'all',currentScreen:'menuScreen',stats:{served:0,totalScore:0,totalEarned:0}};
+try{const s=localStorage.getItem('burgerBossStats');if(s)gameState.stats=JSON.parse(s);}catch(e){}
+
+function navigateTo(targetId){const target=document.getElementById(targetId);if(!target)return;const order=['menuScreen','customerScreen','cookingScreen','resultsScreen'];const goingForward=order.indexOf(targetId)>order.indexOf(gameState.currentScreen);order.forEach(id=>{const el=document.getElementById(id);if(id===targetId)el.classList.remove('hidden','exit-left');else if(goingForward){el.classList.add('exit-left');el.classList.remove('hidden');}else{el.classList.add('hidden');el.classList.remove('exit-left');}});target.scrollTop=0;gameState.currentScreen=targetId;}
+
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function updateStatsDisplay(){document.getElementById('totalServed').textContent=gameState.stats.served;document.getElementById('avgScore').textContent=gameState.stats.served>0?Math.round(gameState.stats.totalScore/gameState.stats.served):'--';document.getElementById('totalEarned').textContent='$'+gameState.stats.totalEarned.toFixed(0);}
+function saveStats(){try{localStorage.setItem('burgerBossStats',JSON.stringify(gameState.stats));}catch(e){}}
+function createSparkles(el){const r=el.getBoundingClientRect();const e=['✨','⭐','💫','🌟'];for(let i=0;i<6;i++){const s=document.createElement('div');s.className='sparkle';s.textContent=e[Math.floor(Math.random()*e.length)];s.style.left=r.left+r.width/2+'px';s.style.top=r.top+r.height/2+'px';s.style.setProperty('--tx',(Math.random()-0.5)*100+'px');s.style.setProperty('--ty',(Math.random()-0.5)*100+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),800);}}
+function createConfetti(){const c=['#FF8C00','#E74C3C','#FFD93D','#27AE60','#FF6B6B','#4CAF50','#FFB800'];for(let i=0;i<40;i++){const p=document.createElement('div');p.className='confetti-piece';p.style.left=Math.random()*100+'vw';p.style.background=c[Math.floor(Math.random()*c.length)];p.style.animationDelay=Math.random()*0.5+'s';p.style.animationDuration=(1.5+Math.random())+'s';p.style.width=(6+Math.random()*8)+'px';p.style.height=(6+Math.random()*8)+'px';p.style.borderRadius=Math.random()>0.5?'50%':'2px';document.body.appendChild(p);setTimeout(()=>p.remove(),2500);}}
+function getRandomItem(a){return a[Math.floor(Math.random()*a.length)];}
+
+function goToMenu(){updateStatsDisplay();playClick();navigateTo('menuScreen');}
+function goToCustomer(){playClick();navigateTo('customerScreen');}
+function startServeMode(){playClick();gameState.mode='serve';gameState.currentCustomer={...getRandomItem(customers)};gameState.selectedIngredients=[];renderCustomerCard();navigateTo('customerScreen');}
+function startCreateMode(){playClick();gameState.mode='create';gameState.selectedIngredients=[];renderCookingScreen();navigateTo('cookingScreen');}
+function goToCooking(){playClick();gameState.selectedIngredients=[];renderCookingScreen();navigateTo('cookingScreen');}
+
+function renderCustomerCard(){const c=gameState.currentCustomer;const card=document.getElementById('customerCard');const lh=c.likes.map(l=>{const i=ingredients.find(x=>x.id===l);return`<span class="chip chip-like">${i?i.emoji:'✓'} ${i?i.name:l}</span>`;}).join(' ');const dh=c.dislikes.map(d=>{const i=ingredients.find(x=>x.id===d);return`<span class="chip chip-dislike">${i?i.emoji:'✗'} ${i?i.name:d}</span>`;}).join(' ');card.innerHTML=`<div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;text-align:left;"><div class="customer-avatar" style="background:${c.bgGradient};flex-shrink:0;">${c.avatar}<div class="mood-badge">${c.mood}</div></div><div><div style="font-family:'Fredoka One',cursive;font-size:1.3rem;color:var(--brown-dark);">${c.name}</div><div style="font-size:0.8rem;color:var(--brown);opacity:0.7;font-weight:600;">${c.personality}</div><div style="margin-top:4px;"><span class="chip chip-budget"><i class="fas fa-wallet" style="margin-right:4px;"></i>$${c.budget} budget</span></div></div></div><div style="background:linear-gradient(135deg,#FFF8E1,#FFF3E0);border-radius:14px;padding:14px;margin-bottom:14px;text-align:left;"><div style="font-size:0.7rem;font-weight:800;color:var(--orange);letter-spacing:1px;margin-bottom:6px;">💬 ORDER</div><div style="font-size:0.9rem;color:var(--brown-dark);line-height:1.5;font-weight:600;font-style:italic;">"${c.request}"</div></div><div style="text-align:left;"><div style="margin-bottom:6px;"><span style="font-size:0.7rem;font-weight:800;color:var(--green);letter-spacing:1px;">❤️ LIKES</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${lh}</div><div style="margin-bottom:6px;"><span style="font-size:0.7rem;font-weight:800;color:var(--red);letter-spacing:1px;">💔 DISLIKES</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;">${dh}</div></div>`;}
+
+function renderCookingScreen(){renderCategoryTabs();renderIngredientsGrid();updateBurgerPreview();updatePriceDisplay();updateServeButton();}
+function renderCategoryTabs(){document.getElementById('categoryTabs').innerHTML=categories.map(c=>`<button class="tab-btn ${gameState.activeCategory===c.id?'active':''}" onclick="setCategory('${c.id}')">${c.icon} ${c.name}</button>`).join('');}
+function setCategory(id){playClick();gameState.activeCategory=id;renderCategoryTabs();renderIngredientsGrid();}
+function renderIngredientsGrid(){const g=document.getElementById('ingredientsGrid');let f=ingredients;if(gameState.activeCategory!=='all')f=ingredients.filter(i=>i.category===gameState.activeCategory);g.innerHTML=f.map(ing=>{const sel=gameState.selectedIngredients.some(s=>s.id===ing.id);return`<div class="ingredient-card ${sel?'selected':''}" onclick="toggleIngredient('${ing.id}',this)"><span class="emoji">${ing.emoji}</span><span class="name">${ing.name}</span><span class="price">$${ing.price.toFixed(ing.price%1===0?0:2)}</span></div>`;}).join('');}
+
+function toggleIngredient(id,el){const ing=ingredients.find(i=>i.id===id);if(!ing)return;const idx=gameState.selectedIngredients.findIndex(s=>s.id===id);if(idx>-1){gameState.selectedIngredients.splice(idx,1);el.classList.remove('selected');}else{if(gameState.mode==='serve'){if(calculatePrice()+ing.price>gameState.currentCustomer.budget){showToast("⚠️ Over budget!");return;}}gameState.selectedIngredients.push({...ing});el.classList.add('selected');createSparkles(el);playPop();}updateBurgerPreview();updatePriceDisplay();updateServeButton();}
+function clearBurger(){if(!gameState.selectedIngredients.length)return;gameState.selectedIngredients=[];renderIngredientsGrid();updateBurgerPreview();updatePriceDisplay();updateServeButton();showToast("🗑️ Burger cleared!");playClick();}
+function calculatePrice(){return gameState.selectedIngredients.reduce((s,i)=>s+i.price,0);}
+
+function updatePriceDisplay(){const p=calculatePrice();document.getElementById('currentPrice').textContent=p.toFixed(p%1===0?0:2);document.getElementById('ingredientCount').textContent=gameState.selectedIngredients.length;const ind=document.getElementById('budgetIndicator');if(gameState.mode==='serve'&&gameState.currentCustomer){const b=gameState.currentCustomer.budget;const r=b-p;const pct=Math.min(p/b*100,100);const col=pct>90?'#E74C3C':pct>70?'#FF9800':'#27AE60';ind.innerHTML=`<i class="fas fa-wallet" style="margin-right:4px;"></i> $${r.toFixed(2)} left`;ind.style.background=`linear-gradient(135deg,${col}22,${col}44)`;ind.style.color=col;}else{ind.innerHTML=`<i class="fas fa-star" style="margin-right:4px;"></i> Free Create`;ind.style.background='linear-gradient(135deg,#E8F5E9,#C8E6C9)';ind.style.color='#2E7D32';}}
+function updateServeButton(){const btn=document.getElementById('serveBtn');const has=gameState.selectedIngredients.some(i=>i.layer);btn.disabled=!has;btn.style.opacity=has?'1':'0.5';document.getElementById('serveBtnText').textContent=gameState.mode==='create'?'Create Burger':'Serve Burger';}
+
+function getLayerHTML(ing){const id=ing.id;if(id==='bun_bottom')return'<div class="bl bl-bun-bottom"></div>';if(id==='brioche_bottom')return'<div class="bl bl-bun-bottom-brioche"></div>';if(id==='pretzel_bottom')return'<div class="bl bl-bun-bottom-pretzel"></div>';if(id==='bun_top')return'<div class="bl bl-bun-top-sesame"></div>';if(id==='brioche_top')return'<div class="bl bl-bun-top-brioche"></div>';if(id==='pretzel_top')return'<div class="bl bl-bun-top-pretzel"></div>';if(id==='beef')return'<div class="bl bl-patty-beef"></div>';if(id==='chicken')return'<div class="bl bl-patty-chicken"></div>';if(id==='veggie')return'<div class="bl bl-patty-veggie"></div>';if(id==='fish')return'<div class="bl bl-patty-fish"></div>';if(id==='bacon')return'<div class="bl bl-bacon"></div>';if(id==='cheddar')return'<div class="bl bl-cheese-cheddar"></div>';if(id==='swiss')return'<div class="bl bl-cheese-swiss"></div>';if(id==='pepperjack')return'<div class="bl bl-cheese-pepperjack"></div>';if(id==='blue')return'<div class="bl bl-cheese-blue"></div>';if(id==='lettuce')return'<div class="bl bl-lettuce"></div>';if(id==='tomato')return'<div class="bl bl-tomato"></div>';if(id==='onion')return'<div class="bl bl-onion"></div>';if(id==='pickle')return'<div class="bl bl-pickle"></div>';if(id==='mushroom')return'<div class="bl bl-mushroom"></div>';if(id==='jalapeno')return'<div class="bl bl-jalapeno"></div>';if(id==='avocado')return'<div class="bl bl-avocado"></div>';if(id==='ketchup')return'<div class="bl bl-sauce" style="width:174px;background:linear-gradient(180deg,#EF5350,#C62828);"></div>';if(id==='mustard')return'<div class="bl bl-sauce" style="width:172px;background:linear-gradient(180deg,#FDD835,#F9A825);"></div>';if(id==='mayo')return'<div class="bl bl-sauce" style="width:174px;background:linear-gradient(180deg,#FAFAFA,#E0E0E0);"></div>';if(id==='bbq')return'<div class="bl bl-sauce" style="width:172px;background:linear-gradient(180deg,#6D4C41,#3E2723);"></div>';if(id==='sriracha')return'<div class="bl bl-sauce" style="width:170px;background:linear-gradient(180deg,#E53935,#B71C1C);"></div>';return`<div class="bl" style="font-size:2rem;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.2));line-height:1;">${ing.emoji}</div>`;}
+
+function updateBurgerPreview(){const pv=document.getElementById('burgerPreview');const layers=gameState.selectedIngredients.filter(i=>i.layer);if(!layers.length){pv.innerHTML='<div class="empty-plate">🍽️</div>';return;}pv.innerHTML=layers.map((ing,idx)=>`<div class="burger-layer-wrapper" style="animation-delay:${idx*0.06}s" onclick="removeLayer(${idx},this)" title="Tap to remove">${getLayerHTML(ing)}</div>`).join('');}
+
+function removeLayer(index,el){const layerIng=gameState.selectedIngredients.filter(i=>i.layer)[index];if(!layerIng)return;const ri=gameState.selectedIngredients.findIndex(i=>i.id===layerIng.id);if(ri>-1)gameState.selectedIngredients.splice(ri,1);el.style.transform='translateY(-40px) scale(0.5)';el.style.opacity='0';el.style.transition='all 0.3s ease';setTimeout(()=>{renderIngredientsGrid();updateBurgerPreview();updatePriceDisplay();updateServeButton();},300);}
+
+function analyzeBurger(sel,c){const ids=sel.map(s=>s.id);let ts=0;let details=[];const hasPatty=['beef','chicken','veggie','fish'].some(id=>ids.includes(id));if(hasPatty)ts+=10;else{ts-=8;details.push('no patty');}const hasBun=ids.some(id=>['bun_top','bun_bottom','brioche_top','brioche_bottom','pretzel_top','pretzel_bottom'].includes(id));if(hasBun)ts+=8;else{ts-=5;details.push('no bun');}let ml=0;c.likes.forEach(l=>{if(ids.includes(l)){ml++;ts+=14;const i=ingredients.find(x=>x.id===l);details.push({type:'like',name:i?i.name:l});}});let md=0;c.dislikes.forEach(d=>{if(ids.includes(d)){md++;ts-=16;const i=ingredients.find(x=>x.id===d);details.push({type:'dislike',name:i?i.name:d});}});if(sel.some(s=>s.category==='cheese'))ts+=6;const vg=sel.filter(s=>s.category==='veggies');if(vg.length>=2){ts+=5;details.push('fresh veggies');}if(sel.some(s=>s.category==='sauces'))ts+=4;const lc=sel.filter(s=>s.layer).length;if(lc>10){ts-=6;details.push('too overloaded');}else if(lc>=7&&lc<=10)ts+=2;if(ml===c.likes.length&&md===0&&hasPatty&&hasBun){ts+=10;details.push('perfect match');}if(ml>0&&md===0&&ml<c.likes.length)ts+=3;return{tasteScore:Math.max(0,Math.min(100,ts)),details,matchedLikes:ml,matchedDislikes:md,hasPatty,hasBun,layerCount:lc};}
+
+function generateRealReview(a,c){const{tasteScore:ts,details,hasPatty,hasBun,layerCount:lc}=a;const ln=details.filter(d=>d.type==='like').map(d=>d.name);const dn=details.filter(d=>d.type==='dislike').map(d=>d.name);let l=[];if(ts>=90)l.push(getRandomItem([`${c.name} is absolutely blown away! `,`Now THIS is how you cook for ${c.name}! `,`${c.name} can't stop smiling! `]));else if(ts>=70)l.push(getRandomItem([`${c.name} looks pretty satisfied. `,`Not bad at all for ${c.name}! `,`${c.name} nods approvingly. `]));else if(ts>=50)l.push(getRandomItem([`${c.name} takes a bite and thinks... `,`${c.name} is on the fence. `,`Hmm, ${c.name} has mixed feelings. `]));else l.push(getRandomItem([`${c.name} is visibly disappointed. `,`Oh no, ${c.name} is not happy. `,`This did NOT go well with ${c.name}... `]));if(ln.length>0){if(ln.length===1)l.push(`The ${ln[0]} was a great touch.`);else if(ln.length===2)l.push(`They loved the ${ln[0]} and ${ln[1]}!`);else l.push(`You nailed it with ${ln.slice(0,-1).join(', ')} and ${ln[ln.length-1]}.`);}if(dn.length>0){if(dn.length===1)l.push(`But the ${dn[0]}? That was a mistake.`);else l.push(`The ${dn.join(' and ')} really ruined it.`);}if(!hasPatty&&!hasBun)l.push(`No patty AND no bun? That's a salad.`);else if(!hasPatty)l.push(`No patty? Barely a burger...`);else if(!hasBun)l.push(`Where's the bun?`);if(lc>10)l.push(`Way too many layers.`);else if(lc>=7)l.push(`A nice tall stack!`);if(details.includes('perfect match'))l.push(`Every single thing they wanted, nothing they didn't!`);if(ts>=90)l.push(getRandomItem(['A masterclass in reading the customer!','Burger Boss material!','Absolutely flawless!']));else if(ts>=70)l.push(getRandomItem(['Solid work!','Good instincts, Chef!','A worthy burger!']));else if(ts>=50)l.push(getRandomItem(['Room to improve.','Next time, read the order closer.','Decent attempt.']));else l.push(getRandomItem(['Better luck next time...','Read the order carefully!','Even bad burgers teach us something...']));return l.join(' ');}
+
+function getCustomerReaction(s){if(s>=92)return{text:"Absolutely Perfect!",emoji:"🤩",color:"#27AE60"};if(s>=82)return{text:"Really Delicious!",emoji:"😋",color:"#2E7D32"};if(s>=70)return{text:"Pretty Tasty!",emoji:"😊",color:"#4CAF50"};if(s>=58)return{text:"It's Okay...",emoji:"🙂",color:"#FF9800"};if(s>=42)return{text:"Not Great...",emoji:"😕",color:"#FF9800"};if(s>=25)return{text:"Pretty Bad...",emoji:"😟",color:"#F44336"};return{text:"Terrible!",emoji:"🤢",color:"#C62828"};}
+function scoreToStars(s){if(s>=90)return 5;if(s>=75)return 4;if(s>=58)return 3;if(s>=40)return 2;if(s>=20)return 1;return 0.5;}
+
+function serveBurger(){if(!gameState.selectedIngredients.some(i=>i.layer)){showToast("Add at least one ingredient!");return;}playSizzle();if(gameState.mode==='serve')showServeResults();else showCreateResults();}
+
+function showServeResults(){const c=gameState.currentCustomer,sel=gameState.selectedIngredients,price=calculatePrice();const analysis=analyzeBurger(sel,c),tasteScore=analysis.tasteScore;const bp=price/c.budget,budgetScore=bp<=0.5?55:bp<=0.75?82:bp<=1.0?100:25;const overall=Math.round(tasteScore*0.72+budgetScore*0.28),stars=scoreToStars(overall),reaction=getCustomerReaction(tasteScore);const baseEarnings=Math.min(price,c.budget),tip=overall>=75?Math.round(baseEarnings*c.tipMultiplier*0.2):0,totalEarnings=baseEarnings+tip;const chefReview=generateRealReview(analysis,c);gameState.stats.served++;gameState.stats.totalScore+=overall;gameState.stats.totalEarned+=totalEarnings;saveStats();const sc=v=>v>=70?'var(--green)':v>=40?'var(--orange)':'var(--red)';const pg=v=>v>=70?'var(--green-light),var(--green)':v>=40?'var(--yellow),var(--orange)':'var(--red-light),var(--red)';let sh='';const fs=Math.floor(stars),hh=stars%1>=0.5;for(let i=1;i<=5;i++){if(i<=fs)sh+='<i class="fas fa-star filled"></i>';else if(i===fs+1&&hh)sh+='<i class="fas fa-star-half-alt filled"></i>';else sh+='<i class="fas fa-star"></i>';}document.getElementById('resultsContent').innerHTML=`<div class="slide-up" style="text-align:center;"><div style="margin-bottom:20px;"><div class="customer-avatar" style="background:${c.bgGradient};margin:0 auto 12px;width:70px;height:70px;font-size:2rem;">${c.avatar}</div><div style="font-family:'Fredoka One',cursive;font-size:1.1rem;color:var(--brown-dark);margin-bottom:4px;">${c.name}</div><div style="font-size:2rem;margin-bottom:6px;">${reaction.emoji}</div><div style="font-family:'Fredoka One',cursive;font-size:1.4rem;color:${reaction.color};">${reaction.text}</div></div><div class="stars" style="justify-content:center;margin-bottom:20px;">${sh}</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:20px;">${[['TASTE',tasteScore],['BUDGET',budgetScore],['OVERALL',overall]].map(([l,v])=>`<div class="card" style="padding:14px 8px;text-align:center;"><div style="font-size:0.65rem;font-weight:800;color:var(--brown);opacity:0.5;letter-spacing:1px;margin-bottom:4px;">${l}</div><div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:${sc(v)};">${v}</div><div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" data-w="${v}" style="width:0%;background:linear-gradient(90deg,${pg(v)});"></div></div></div>`).join('')}</div><div class="card" style="padding:16px;margin-bottom:16px;background:linear-gradient(135deg,#E8F5E9,#C8E6C9);border:1px solid #A5D6A7;"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:0.7rem;font-weight:800;color:#2E7D32;letter-spacing:1px;margin-bottom:2px;">EARNED</div><div style="font-family:'Fredoka One',cursive;font-size:1.6rem;color:#1B5E20;">$${totalEarnings.toFixed(0)}</div></div><div style="text-align:right;"><div style="font-size:0.7rem;color:#2E7D32;opacity:0.7;">Base: $${baseEarnings.toFixed(0)}</div>${tip>0?`<div style="font-size:0.7rem;color:#2E7D32;opacity:0.7;">Tip: +$${tip.toFixed(0)} 🎉</div>`:''}</div></div></div><div class="card" style="padding:16px;margin-bottom:24px;text-align:left;background:linear-gradient(135deg,#FFF8E1,#FFF3E0);border:1px solid #FFE082;"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:1.3rem;">👨‍🍳</span><span style="font-size:0.75rem;font-weight:800;color:var(--orange);letter-spacing:1px;">AI CHEF REVIEW</span></div><div style="font-size:0.9rem;color:var(--brown-dark);line-height:1.5;font-weight:600;" id="chefReviewText"></div></div><div style="display:flex;gap:10px;"><button class="btn btn-ghost btn-small" style="flex:1;" onclick="goToMenu()"><i class="fas fa-home" style="margin-right:6px;"></i> Menu</button><button class="btn btn-primary" style="flex:2;" onclick="nextCustomer()"><i class="fas fa-arrow-right" style="margin-right:6px;"></i> Next Customer</button></div></div>`;if(overall>=70)setTimeout(playSuccess,300);else setTimeout(playFail,300);navigateTo('resultsScreen');setTimeout(()=>{document.querySelectorAll('.progress-fill[data-w]').forEach(el=>{el.style.width=el.dataset.w+'%';});},200);setTimeout(()=>{const r=document.getElementById('chefReviewText');if(r)typeWriter(r,chefReview,22);},600);if(overall>=78)setTimeout(createConfetti,400);}
+
+function showCreateResults(){const sel=gameState.selectedIngredients,price=calculatePrice(),lc=sel.filter(s=>s.layer).length;const name=getRandomItem(burgerNames);const sp=sel.some(s=>['jalapeno','sriracha','pepperjack'].includes(s.id)),vg=sel.some(s=>['lettuce','tomato','mushroom','avocado','pickle','onion'].includes(s.id)),fn=sel.some(s=>['brioche_top','pretzel_top','blue','swiss','avocado'].includes(s.id)),mt=sel.some(s=>['beef','chicken','bacon','fish'].includes(s.id)),ms=lc>=8;let d='';if(ms)d+='A towering monument of flavor! ';if(sp)d+='Packs a fiery punch! ';if(fn)d+='Premium sophistication! ';if(vg)d+='Fresh veggies add perfect crunch! ';if(mt)d+='Juicy proteins make it hearty! ';if(!d)d='A unique creation with its own personality! ';let rv;if(ms)rv="Now THAT'S a burger! 🏗️";else if(sp&&fn)rv="Sophisticated heat explosion! 🌶️✨";else if(fn)rv="Elegant and refined! 👨‍🍳";else if(sp)rv="Hot hot hot! 🔥";else if(mt&&vg)rv="Perfect balance! ⚖️";else if(lc<=2)rv="Minimalist... maybe add more? 😅";else rv="A solid creation! 🎨";document.getElementById('resultsContent').innerHTML=`<div class="slide-up" style="text-align:center;"><div class="card" style="padding:20px;margin-bottom:20px;background:linear-gradient(180deg,#FFFAF5,#FFF3E8);"><div style="display:flex;flex-direction:column-reverse;align-items:center;gap:0;">${sel.filter(s=>s.layer).map(i=>getLayerHTML(i)).join('')}</div></div><div class="custom-burger-name" style="margin-bottom:6px;">${name}</div><div style="font-size:0.8rem;color:var(--brown);opacity:0.6;font-weight:700;margin-bottom:16px;">YOUR CREATION</div><p style="font-size:0.9rem;color:var(--brown-dark);line-height:1.6;font-weight:600;margin-bottom:20px;padding:0 10px;">${d}</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;"><div class="card" style="padding:14px;text-align:center;"><div style="font-size:0.65rem;font-weight:800;color:var(--brown);opacity:0.5;letter-spacing:1px;margin-bottom:4px;">LAYERS</div><div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--orange);">${lc}</div></div><div class="card" style="padding:14px;text-align:center;"><div style="font-size:0.65rem;font-weight:800;color:var(--brown);opacity:0.5;letter-spacing:1px;margin-bottom:4px;">PRICE</div><div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--green);">$${price.toFixed(price%1===0?0:2)}</div></div></div><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:20px;">${ms?'<span class="chip" style="background:linear-gradient(135deg,#F3E5F5,#E1BEE7);color:#7B1FA2;">🏗️ Tower</span>':''}${sp?'<span class="chip" style="background:linear-gradient(135deg,#FFEBEE,#FFCDD2);color:#C62828;">🌶️ Spicy</span>':''}${fn?'<span class="chip" style="background:linear-gradient(135deg,#FFF8E1,#FFECB3);color:#F57F17;">✨ Premium</span>':''}${vg?'<span class="chip" style="background:linear-gradient(135deg,#E8F5E9,#C8E6C9);color:#2E7D32;">🥬 Fresh</span>':''}${mt?'<span class="chip" style="background:linear-gradient(135deg,#FBE9E7,#FFCCBC);color:#BF360C;">🥩 Hearty</span>':''}${lc<=2?'<span class="chip" style="background:linear-gradient(135deg,#ECEFF1,#CFD8DC);color:#455A64;">Minimal</span>':''}</div><div class="card" style="padding:16px;margin-bottom:24px;text-align:left;background:linear-gradient(135deg,#FFF8E1,#FFF3E0);border:1px solid #FFE082;"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:1.3rem;">👨‍🍳</span><span style="font-size:0.75rem;font-weight:800;color:var(--orange);letter-spacing:1px;">AI CHEF REVIEW</span></div><div style="font-size:0.9rem;color:var(--brown-dark);line-height:1.5;font-weight:600;" id="chefReviewText"></div></div><div style="display:flex;gap:10px;"><button class="btn btn-ghost btn-small" style="flex:1;" onclick="goToMenu()"><i class="fas fa-home" style="margin-right:6px;"></i> Menu</button><button class="btn btn-secondary" style="flex:2;" onclick="startCreateMode()"><i class="fas fa-plus" style="margin-right:6px;"></i> Create Another</button></div></div>`;setTimeout(playSuccess,300);navigateTo('resultsScreen');setTimeout(()=>{const r=document.getElementById('chefReviewText');if(r)typeWriter(r,rv,30);},400);if(ms||fn)setTimeout(createConfetti,300);}
+
+function nextCustomer(){playClick();gameState.currentCustomer={...getRandomItem(customers)};gameState.selectedIngredients=[];gameState.activeCategory='all';renderCustomerCard();navigateTo('customerScreen');}
+function typeWriter(el,text,speed){let i=0;el.textContent='';el.classList.add('typewriter');(function t(){if(i<text.length){el.textContent+=text.charAt(i);i++;setTimeout(t,speed);}else{setTimeout(()=>el.classList.remove('typewriter'),1000);}})();}
+
+updateStatsDisplay();
+</script>
+</body>
+</html>
